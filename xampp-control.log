@@ -1,0 +1,35 @@
+11:11:35  [main] 	Initializing Control Panel
+11:11:35  [main] 	Windows Version:  Home  64-bit
+11:11:35  [main] 	XAMPP Version: ???
+11:11:35  [main] 	Control Panel Version: 3.3.0  [ Compiled: Apr 6th 2021 ]
+11:11:35  [main] 	You are not running with administrator rights! This will work for
+11:11:35  [main] 	most application stuff but whenever you do something with services
+11:11:35  [main] 	there will be a security dialogue or things will break! So think 
+11:11:35  [main] 	about running this application with administrator rights!
+11:11:35  [main] 	XAMPP Installation Directory: "c:\tienda_linea_auditoria-\"
+11:11:35  [main] 	Checking for prerequisites
+11:11:39  [main] 	All prerequisites found
+11:11:39  [main] 	Initializing Modules
+11:11:39  [Apache] 	Problem detected: Apache Not Found!
+11:11:39  [Apache] 	Disabling Apache buttons
+11:11:39  [Apache] 	Run this program from your XAMPP root directory!
+11:11:39  [mysql] 	Problem detected: MySQL Not Found!
+11:11:39  [mysql] 	Disabling MySQL buttons
+11:11:39  [mysql] 	Run this program from your XAMPP root directory!
+11:11:39  [filezilla] 	Problem detected: FileZilla Not Found!
+11:11:39  [filezilla] 	Disabling FileZilla buttons
+11:11:39  [filezilla] 	Run this program from your XAMPP root directory!
+11:11:39  [mercury] 	Problem detected: Mercury Not Found!
+11:11:39  [mercury] 	Disabling Mercury buttons
+11:11:39  [mercury] 	Run this program from your XAMPP root directory!
+11:11:39  [Tomcat] 	Problem detected: Tomcat Not Found!
+11:11:39  [Tomcat] 	Disabling Tomcat buttons
+11:11:39  [Tomcat] 	Run this program from your XAMPP root directory!
+11:11:39  [Tomcat] 	Problem detected: Required Tool catalina_start.bat Not Found!
+11:11:39  [Tomcat] 	Problem detected: Required Tool catalina_stop.bat Not Found!
+11:11:39  [Tomcat] 	Problem detected: Required Tool catalina_service.bat Not Found!
+11:11:39  [main] 	Starting Check-Timer
+11:11:39  [main] 	Control Panel Ready
+12:50:07  [main] 	Deinitializing Modules
+12:50:07  [main] 	Deinitializing Control Panel
+
