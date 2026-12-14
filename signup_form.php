@@ -57,12 +57,12 @@ if(isset($_SESSION["uid"])){
 		</div>
 		<div class="wrap-input100 validate-input" data-validate="Password is required">
 		<span class="label-input100">Password</span>
-		<input class="input100" type="password" name="password" id="password" placeholder="*************">
+		<input class="input100" type="password" name="password" id="password" minlength="12" required placeholder="*************">
 		<span class="focus-input100"></span>
 		</div>
 		<div class="wrap-input100 validate-input" data-validate="Repeat Password is required">
 		<span class="label-input100">Repeat Password</span>
-		<input class="input100" type="password" name="repassword" id="repassword" placeholder="*************">
+		<input class="input100" type="password" name="repassword" id="repassword" minlength="12" required placeholder="*************">
 		<span class="focus-input100"></span>
 		</div>
 		<div class="wrap-input100 validate-input" data-validate="Address is required">

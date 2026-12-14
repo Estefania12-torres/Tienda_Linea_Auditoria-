@@ -68,23 +68,47 @@ if (isset($_POST["f_name"])) {
 			exit();
 		}
 
-		// La contraseña debe tener al menos 9 caracteres.
-		if(strlen($password) < 9 ){
+		// La contraseña debe tener al menos 12 caracteres y no ser común o fácil de adivinar.
+		if(strlen($password) < 12 ){
 			echo "
 			<div class='alert alert-warning'>
 				<a href='#' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
-				<b>Password is weak</b>
+				<b>La contraseña debe tener al menos 12 caracteres</b>
 			</div>
 		";
 			exit();
 		}
 
-		// La comprobación de la contraseña también debe tener al menos 9 caracteres.
-		if(strlen($repassword) < 9 ){
+		// La comprobación de la contraseña también debe tener al menos 12 caracteres.
+		if(strlen($repassword) < 12 ){
 			echo "
 			<div class='alert alert-warning'>
 				<a href='#' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
-				<b>Password is weak</b>
+				<b>La contraseña debe tener al menos 12 caracteres</b>
+			</div>
+		";
+			exit();
+		}
+
+		$common_passwords = array(
+			'123456789012', '1234567890123', 'password1234', 'password12345',
+			'qwerty123456', 'admin1234567', 'letmein12345', 'welcome12345',
+			'iloveyou1234', 'monkey123456', 'dragon123456', 'baseball1234',
+			'football1234', 'sunshine1234', 'princess1234', 'tienda123456',
+			'contrasena12', 'contraseña12', 'abcdef123456', '000000000000'
+		);
+		$lower_password = strtolower($password);
+		if (
+			in_array($lower_password, $common_passwords, true) ||
+			preg_match('/^(.)\1+$/', $password) ||
+			$lower_password === strtolower($email) ||
+			$lower_password === strtolower($f_name) ||
+			$lower_password === strtolower($l_name)
+		) {
+			echo "
+			<div class='alert alert-warning'>
+				<a href='#' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
+				<b>La contraseña es muy común o fácil de adivinar</b>
 			</div>
 		";
 			exit();

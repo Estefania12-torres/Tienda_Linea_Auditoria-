@@ -1,8 +1,26 @@
 <?php
 
+function password_hash_algorithm()
+{
+    return defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
+}
+
+function password_hash_options()
+{
+    if (defined('PASSWORD_ARGON2ID')) {
+        return array(
+            'memory_cost' => 65536,
+            'time_cost' => 3,
+            'threads' => 1,
+        );
+    }
+
+    return array();
+}
+
 function hash_project_password($password)
 {
-    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $hash = password_hash($password, password_hash_algorithm(), password_hash_options());
 
     if ($hash === false) {
         throw new RuntimeException('Unable to hash the password.');
@@ -14,20 +32,16 @@ function hash_project_password($password)
 function verify_and_upgrade_password($connection, $table, $id_column, $id, $stored_password, $provided_password)
 {
     $password_info = password_get_info($stored_password);
-    if ($password_info['algoName'] !== 'unknown') {
-        if (!password_verify($provided_password, $stored_password)) {
-            return false;
-        }
-
-        if (!password_needs_rehash($stored_password, PASSWORD_DEFAULT)) {
-            return true;
-        }
-    } elseif (preg_match('/^[a-f0-9]{32}$/i', $stored_password)) {
-        if (!hash_equals(strtolower($stored_password), md5($provided_password))) {
-            return false;
-        }
-    } elseif (!hash_equals($stored_password, $provided_password)) {
+    if ($password_info['algoName'] === 'unknown') {
         return false;
+    }
+
+    if (!password_verify($provided_password, $stored_password)) {
+        return false;
+    }
+
+    if (!password_needs_rehash($stored_password, password_hash_algorithm(), password_hash_options())) {
+        return true;
     }
 
     $allowed_columns = array(

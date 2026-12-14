@@ -1,0 +1,58 @@
+# UNIVERSIDAD NACIONAL DE LOJA · CARRERA DE COMPUTACIÓN
+## Guía APE 03 — Fase 2: Requisitos de Seguridad con OWASP ASVS 5.0
+
+- **Asignatura:** Software Security (Ciclo 8 · Unidad 2)
+- **Docente:** Valeria Herrera Salazar
+- **Integrantes:**
+  - Bradley Alexander Poma Vera
+  - Estefanía Carolina Torres Balcazar
+  - Andersson Ambuludí
+- **Aplicación / Proyecto:** Tienda de Productos
+- **Nivel ASVS 5.0 elegido y justificación:**
+  - **Nivel 1** como línea base general para toda la aplicación web (controles esenciales contra vulnerabilidades comunes como inyección, XSS, fallos básicos de autenticación y exposición de datos).
+  - **Nivel 2** en los capítulos **V6 (Autenticación)**, **V7 (Gestión de sesión)** y **V8 (Autorización / Control de acceso)**, debido a que la tienda procesa **datos personales de clientes** (`user_info`), **credenciales de acceso** (`user_info` / `admin_info`), **historial de compras y pedidos** (`orders` / `orders_info`) y opera un **panel administrativo privilegiado** (`admin/`), donde una falla de autenticación, secuestro de sesión o control de acceso roto (IDOR / escalación de privilegios) compromete directamente la confidencialidad, integridad y disponibilidad del negocio.
+- **Enlace al repositorio GitHub:** https://github.com/Estefania12-torres/Tienda_Linea_Auditoria-
+- **Fechas de ejecución:**
+  - **Sesión 1:** Viernes 11 dic 2026
+  - **Sesión 2:** Lunes 14 dic 2026
+
+---
+
+## 1. Matriz de Cumplimiento OWASP ASVS 5.0 y Registro de Brechas (Sesión 1 · Viernes 11 dic)
+
+| Capítulo / Código ASVS 5.0 | Requisito evaluado | Nivel (L1/L2) | Estado (Cumple / No cumple / N/A) | Evidencia verificada en la aplicación | Brecha detectada (si No cumple) |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **V6 (Autenticación)** | Verificar que las contraseñas se almacenan con un algoritmo resistente a fuerza bruta (Argon2id preferido o bcrypt con factor de costo adecuado) y sal única por usuario. | L1 | **Cumple** *(Corregido)* | En `password_security.php` (`hash_project_password`), se usa `PASSWORD_ARGON2ID` (`memory_cost=65536`, `time_cost=3`, `threads=1`) con sal única; `verify_and_upgrade_password` rechaza hashes MD5/texto plano (`algoName === 'unknown'`). | N/A *(Brecha **BR-01** cerrada)* |
+| **V6 (Autenticación)** | Verificar que existen controles contra ataques de fuerza bruta y relleno de credenciales (rate limiting / bloqueo temporal por intentos fallidos). | L2 | **Cumple** | En `login.php` (`begin_login_attempt('storefront')`) y `session_security.php`, se registran y limitan los intentos de inicio de sesión fallidos por IP en `tienda-linea-login-attempts.json`. | N/A |
+| **V6 (Autenticación)** | Verificar que la aplicación exige complejidad/longitud mínima adecuada de contraseñas y valida la entrada en el servidor. | L1 | **Cumple** *(Corregido)* | En `register.php` (servidor) y `signup_form.php` (cliente), se exige un mínimo de 12 caracteres y se rechazan contraseñas comunes, repetitivas o iguales al correo/nombre. | N/A *(Brecha **BR-02** cerrada)* |
+| **V7 (Sesión)** | Verificar que el identificador de sesión se regenera tras cada inicio de sesión exitoso para prevenir fijación de sesión. | L1 | **Cumple** | En `login.php` (línea 34), tras validar credenciales se ejecuta `session_regenerate_id(true)` y se reinician `_session_created_at` y `_session_last_activity`. | N/A |
+| **V7 (Sesión)** | Verificar que las cookies de sesión tienen configurados los atributos `HttpOnly`, `SameSite` y `Secure`, y que existen tiempos de expiración por inactividad y absolutos. | L2 | **No cumple** | En `session_security.php`, se configuran `httponly => true`, `samesite => 'Strict'`, expiración por inactividad (900 s) y absoluta (28800 s), pero el atributo `secure` depende de `HTTPS` o `SESSION_SECURE_COOKIE`, quedando en `false` en entornos HTTP sin TLS. | **BR-03:** Cookie `PHPSESSID` transmitida sin bandera `Secure` obligatoria cuando no se fuerza HTTPS. |
+| **V8 (Autorización)** | Verificar que el acceso a recursos y registros propios del usuario (como pedidos) valida la propiedad del recurso en el servidor (prevención de IDOR). | L1 | **No cumple** | En `myorders.php` y `checkout_process.php` (hallazgo `AM-02` de Fase 1), la consulta/operación sobre pedidos requiere validación estricta de que el `user_id` del registro coincida con `$_SESSION['uid']` en todos los endpoints. | **BR-04:** Riesgo de acceso horizontal no autorizado (IDOR) por validación incompleta de propiedad de pedidos. |
+| **V8 (Autorización)** | Verificar que todas las funciones administrativas validan el rol privilegiado en el servidor y protegen acciones sensibles con tokens anti-CSRF. | L2 | **No cumple** | En `admin/` (`add_products.php`, `manageuser.php`, `orders.php`, hallazgo `AM-04` de Fase 1), se requiere verificación uniforme de `$_SESSION['role'] === 'admin'` y validación de `admin_csrf_token` en cada formulario y endpoint. | **BR-05:** Controles de autorización y protección CSRF no aplicados de manera uniforme en todas las rutas administrativas. |
+| **V11 (Criptografía)** | Verificar que toda comunicación sensible (login, carrito, checkout, panel admin) se realiza sobre canales cifrados (HTTPS/TLS) con HSTS habilitado. | L1 | **No cumple** | La aplicación opera localmente sobre HTTP plano (XAMPP/Apache sin redirección forzada a HTTPS ni cabecera `Strict-Transport-Security`). | **BR-06:** Ausencia de cifrado en tránsito obligatorio (HTTPS/TLS) y cabecera HSTS. |
+| **V16 (Errores/Logs)** | Verificar que los mensajes de error mostrados al usuario no exponen detalles internos, trazas SQL ni permiten XSS, y que los eventos críticos se registran en logs íntegros. | L1 | **No cumple** | En `error.php` (línea 4), los errores se imprimen directamente con `echo $error` sin escape HTML (`htmlspecialchars`), y faltan registros de auditoría centralizados para cambios de pedidos, roles y fallos de autorización (`AM-07`). | **BR-07:** Salida de errores sin sanitización/escape y ausencia de registro de auditoría (*security logging*) para eventos críticos. |
+
+---
+
+## 2. Requisitos de Seguridad Verificables Derivados — Mínimo 6 (Sesión 2 · Lunes 14 dic)
+
+| ID | Brecha ASVS 5.0 | Amenaza STRIDE (Fase 1) | Requisito de seguridad verificable (Sujeto + Control + Métrica) | Criterio de aceptación / Cómo se prueba |
+| :--- | :--- | :--- | :--- | :--- |
+| **RS-01** | **BR-01** (V6) | **AM-05** (I - Divulgación de información) | Dado el riesgo de fuga de la base de datos y descifrado de credenciales, el sistema debe almacenar todas las contraseñas nuevas y migradas usando **Argon2id** (`memory_cost >= 65536` KB, `time_cost >= 3`, `threads >= 1`) con sal criptográfica única por usuario, eliminando el soporte a texto plano. | Al registrar un usuario nuevo o actualizar una clave en `user_info`/`admin_info`, el campo `password` en BD inicia con `$argon2id$` y dos contraseñas iguales generan hashes distintos. |
+| **RS-02** | **BR-02** (V6) | **AM-01** (S - Suplantación) | Dado el riesgo de compromiso de cuentas por contraseñas débiles, el sistema debe validar en el servidor que toda contraseña registrada tenga una longitud mínima de **12 caracteres** y rechazar contraseñas comunes o vacías antes de crear la cuenta. | Al enviar un POST a `register.php` con una contraseña de menos de 12 caracteres, el servidor responde con error de validación y no inserta el registro en `user_info`. |
+| **RS-03** | **BR-03** (V7) | **AM-06** (S / I - Secuestro de sesión) | Dado el riesgo de interceptación de cookies de sesión en tránsito o por scripts, el sistema debe emitir la cookie `PHPSESSID` con las banderas `HttpOnly=true`, `SameSite=Strict` y `Secure=true` en producción, manteniendo expiración por inactividad ≤ **15 minutos** (900 s). | Al inspeccionar la cabecera `Set-Cookie` tras iniciar sesión en `login.php` bajo HTTPS, se verifican los atributos `HttpOnly`, `SameSite=Strict` y `Secure`; tras 901 s sin actividad, la sesión se invalida. |
+| **RS-04** | **BR-04** (V8) | **AM-02** (I / E - IDOR en pedidos) | Dado el riesgo de acceso horizontal no autorizado a pedidos de otros clientes, el sistema debe verificar en el servidor que el `user_id` del pedido solicitado coincida exactamente con `$_SESSION['uid']` en **100 %** de las consultas y acciones de `myorders.php` y `checkout_process.php`. | Al autenticar al usuario A e intentar consultar o modificar un `order_id` perteneciente al usuario B, el servidor deniega la operación (HTTP 403 o redirección sin datos) y no expone información del pedido ajeno. |
+| **RS-05** | **BR-05** (V8) | **AM-04** (S / E - Escalación de privilegios) | Dado el riesgo de acceso administrativo no autorizado o ejecución de acciones mediante CSRF, el sistema debe exigir `$_SESSION['role'] === 'admin'` y un token `admin_csrf_token` válido (comparado con `hash_equals`) en **100 %** de los endpoints de `admin/`. | Al acceder a `admin/add_products.php` o `admin/manageuser.php` con sesión de cliente normal o sin token CSRF válido, el servidor rechaza la petición (HTTP 403) y no modifica productos ni usuarios. |
+| **RS-06** | **BR-06** (V11) | **AM-06** (I - Interceptación de tráfico) | Dado el riesgo de escucha pasiva (*sniffing*) de credenciales y sesiones en red, el sistema debe forzar el tráfico sobre **HTTPS/TLS 1.2+** y enviar la cabecera `Strict-Transport-Security: max-age=31536000; includeSubDomains` en todas las respuestas. | Al realizar una petición HTTP al servidor en producción, responde con redirección `301/308` a HTTPS y las respuestas incluyen la cabecera `Strict-Transport-Security`. |
+| **RS-07** | **BR-07** (V16) | **AM-03 / AM-07** (T / R - XSS y Repudio) | Dado el riesgo de XSS en mensajes de error y falta de trazabilidad ante disputas, el sistema debe escapar toda salida en `error.php` con `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` y registrar **100 %** de los eventos críticos (login exitoso/fallido, compras, cambios admin) con timestamp, IP y `user_id`. | Al inyectar `<script>alert(1)</script>` en un mensaje de error, se renderiza como texto literal; al ejecutar un login o compra, se genera una línea estructurada en el archivo de log con fecha, IP y usuario. |
+
+---
+
+## 3. Pregunta de Control (Guía APE 03 · Fase 2)
+
+**¿Qué distingue a un requisito de seguridad verificable de una recomendación genérica de buena práctica? ¿Cómo garantiza el estándar OWASP ASVS 5.0 que los requisitos puedan auditarse de forma objetiva?**
+
+* **Respuesta:**
+  * **Diferencia clave:** Una **recomendación genérica** es ambigua y no medible (por ejemplo, *"usar contraseñas seguras"* o *"proteger las sesiones"*), lo que impide determinar objetivamente si se cumple o no. En cambio, un **requisito de seguridad verificable** especifica claramente el **sujeto** (el sistema/componente), el **control técnico** concreto y una **métrica o criterio verificable** (por ejemplo, *"almacenar contraseñas con Argon2id con m=64 MB y t=3"* o *"invalidar la sesión tras 900 s de inactividad"*), permitiendo diseñar pruebas reproducibles de pasa/falla.
+  * **Garantía de auditabilidad en OWASP ASVS 5.0:** El estándar OWASP ASVS 5.0 estructura sus controles en **capítulos temáticos** (como V6, V7, V8, V11, V16), **niveles de aseguramiento** progresivos (**L1, L2, L3**) y **requisitos atómicos redactados de forma comprobable** (*"Verify that..."*). Cada requisito define exactamente qué debe verificarse en el código, configuración o comportamiento en ejecución, eliminando interpretaciones subjetivas y permitiendo que cualquier auditor evalúe el cumplimiento mediante evidencia técnica concreta (inspección de código, pruebas dinámicas o revisión de configuración).
+
